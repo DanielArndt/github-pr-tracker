@@ -81,6 +81,45 @@ function makePR(overrides = {}) {
     assert(pr.reasons.includes('Changes Requested'), 'Reason includes Changes Requested');
 }
 
+// 2b. Re-requested review after Changes Requested waits for new review
+{
+    const pr = new PRItem(makePR({
+        reviewDecision: 'CHANGES_REQUESTED',
+        latestReviews: { nodes: [] },
+        reviewRequests: {
+            nodes: [{ requestedReviewer: { __typename: 'User', login: 'bob' } }],
+        },
+    }), viewerLogin);
+    assertEqual(pr.category, CATEGORIES.WAITING_REVIEW, 'Re-requested PR after changes requested categorized as WAITING_REVIEW');
+    assertEqual(pr.reasons, ['Awaiting Review'], 'Re-requested PR reason is Awaiting Review');
+
+    const prSameReviewer = new PRItem(makePR({
+        reviewDecision: 'CHANGES_REQUESTED',
+        latestReviews: {
+            nodes: [{ author: { login: 'bob' }, state: 'CHANGES_REQUESTED' }],
+        },
+        reviewRequests: {
+            nodes: [{ requestedReviewer: { __typename: 'User', login: 'bob' } }],
+        },
+    }), viewerLogin);
+    assertEqual(prSameReviewer.category, CATEGORIES.WAITING_REVIEW, 'Re-requested reviewer in latestReviews is also WAITING_REVIEW');
+    assertEqual(prSameReviewer.reasons, ['Awaiting Review'], 'Re-requested reviewer in latestReviews reason is Awaiting Review');
+
+    const prOtherBlocker = new PRItem(makePR({
+        reviewDecision: 'CHANGES_REQUESTED',
+        latestReviews: {
+            nodes: [
+                { author: { login: 'carol' }, state: 'CHANGES_REQUESTED' },
+            ],
+        },
+        reviewRequests: {
+            nodes: [{ requestedReviewer: { __typename: 'User', login: 'bob' } }],
+        },
+    }), viewerLogin);
+    assertEqual(prOtherBlocker.category, CATEGORIES.ACTION_REQUIRED, 'Unaddressed CHANGES_REQUESTED from another reviewer stays ACTION_REQUIRED');
+    assert(prOtherBlocker.reasons.includes('Changes Requested'), 'Reason includes Changes Requested when another reviewer still blocks');
+}
+
 // Helpers for CI check fixtures shaped like the GraphQL query results
 function checkRun(name, conclusion, status = 'COMPLETED') {
     return { __typename: 'CheckRun', name, conclusion, status };
