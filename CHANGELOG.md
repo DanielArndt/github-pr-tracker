@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4](https://github.com/DanielArndt/github-pr-tracker/compare/v0.3.3...v0.3.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **classifier:** classify re-requested reviews as awaiting review ([#35](https://github.com/DanielArndt/github-pr-tracker/issues/35)) ([30cffd7](https://github.com/DanielArndt/github-pr-tracker/commit/30cffd7bcc670549b2f94d786c95a2a943c033fe))
+
 ## [0.3.3](https://github.com/DanielArndt/github-pr-tracker/compare/v0.3.2...v0.3.3) (2026-11-19)
 
 
