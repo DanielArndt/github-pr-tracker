@@ -382,10 +382,22 @@ export class PRItem {
             const actionReasons = [];
 
             // A. Requested Changes
-            const hasChangesRequestedReview = latestReviews.some(
-                r => r.state === 'CHANGES_REQUESTED' && r.author?.login?.toLowerCase() !== viewerLower
+            const requestedReviewers = new Set(
+                reviewRequests
+                    .map(r => r?.requestedReviewer?.login?.toLowerCase())
+                    .filter(Boolean)
             );
-            if (this.reviewDecision === 'CHANGES_REQUESTED' || hasChangesRequestedReview) {
+            const hasChangesRequestedReview = latestReviews.some(
+                r => r?.state === 'CHANGES_REQUESTED' &&
+                    r.author?.login?.toLowerCase() !== viewerLower &&
+                    !requestedReviewers.has(r.author?.login?.toLowerCase())
+            );
+            const hasPendingReviewRequest = reviewRequests.some(r => Boolean(r?.requestedReviewer));
+            // Re-requesting review clears the reviewer from latestReviews while GitHub keeps
+            // reviewDecision as CHANGES_REQUESTED until the reviewer submits a new review.
+            const changesRequested = hasChangesRequestedReview ||
+                (this.reviewDecision === 'CHANGES_REQUESTED' && !hasPendingReviewRequest);
+            if (changesRequested) {
                 actionReasons.push('Changes Requested');
             }
 
